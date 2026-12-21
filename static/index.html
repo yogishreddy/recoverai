@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RecoverAI · Test Mode</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="wrap flex"><b class="brand"><i>↗</i> RecoverAI</b><span class="tag">Test Mode</span><span class="right" id="connection">Connecting…</span></div></header>
+<main class="wrap">
+<section class="hero">
+ <div><small>RAZORPAY TEST CHECKOUT</small><h1>Payment recovery lab</h1>
+ <p>Start a ₹1,499 test order and choose failure at checkout.<br>Use test details only. No real money or messages.</p>
+ <button id="start" disabled>Start demo &nbsp; ↗</button><span id="hint"></span></div>
+ <svg viewBox="0 0 410 180" aria-hidden="true">
+ <g fill="none" stroke="#9281ff" stroke-width="2">
+ <path d="M60 90H355M70 90C145 90 122 25 200 25S274 90 350 90M70 90C145 90 122 155 200 155S274 90 350 90"/>
+ <path stroke="#e6e0ff" stroke-dasharray="5 35" d="M60 90H355"><animate attributeName="stroke-dashoffset" from="40" to="0" dur="2s" repeatCount="indefinite"/></path>
+ </g>
+ <circle cx="54" cy="90" r="28" fill="#46346c" stroke="#ffb0bc"/><path stroke="#ffb0bc" stroke-width="4" d="M46 82l16 16m0-16-16 16"/>
+ <rect x="161" y="51" width="78" height="78" rx="24" fill="#8262ff" stroke="#c8bcff"/>
+ <path fill="white" d="M199 62 Q202 87 226 90 Q202 93 199 118 Q196 93 172 90 Q196 87 199 62"/>
+ <circle cx="350" cy="90" r="28" fill="#205262" stroke="#72f5cf"/><path stroke="#72f5cf" stroke-width="4" fill="none" d="M338 90l8 8 16-17"/>
+ </svg>
+</section>
+<section class="controls flex"><b>Simulate</b><button id="fail">Failed payment</button><button id="duplicate">Duplicate webhook</button><button id="late">Late payment mid-recovery</button><button id="fresh">+ New simulation</button></section>
+<div id="notice" role="status"></div>
+<div class="flex title"><h2>Recovery session</h2><select id="cases" aria-label="Choose case"></select></div>
+<div class="panels">
+<section class="card"><div class="flex heading"><b>Live timeline</b><span class="right tag" id="status">Ready</span></div>
+<div id="timeline"></div></section>
+<section class="card chat"><div class="flex heading"><b>WhatsApp inbox</b><span class="tag right">Simulated</span></div>
+<div id="messages"></div><footer>Only visible in this browser session</footer></section>
+</div>
+</main>
+<script src="/demo.js"></script>
+</body></html>

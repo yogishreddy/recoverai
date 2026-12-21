@@ -82,9 +82,9 @@ async function openCheckout(order){
   })
   const r=new Razorpay({key:order.key,order_id:order.id,amount:order.amount,currency:'INR',
     name:'RecoverAI · Test only',description:'Use only test payment details',
-    prefill:{email:'demo@example.com',contact:'9999999999'},readonly:{email:true,contact:true},
-    retry:{enabled:false},handler:()=>{$('notice').textContent='Waiting for the signed paid webhook.'}})
-  r.on('payment.failed',()=>{$('notice').textContent='Checkout failed. Waiting for the signed failure webhook.'})
+    prefill:{email:'demo@example.com',contact:'9000090000'},readonly:{email:true,contact:true},
+    retry:{enabled:false},handler:refresh})
+  r.on('payment.failed',refresh)
   r.open()
 }
 async function run(action){

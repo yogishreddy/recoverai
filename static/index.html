@@ -22,8 +22,14 @@
  <circle cx="350" cy="90" r="28" fill="#205262" stroke="#72f5cf"/><path stroke="#72f5cf" stroke-width="4" fill="none" d="M338 90l8 8 16-17"/>
  </svg>
 </section>
-<section class="controls flex"><b>Simulate</b><button id="fail">Failed payment</button><button id="duplicate">Duplicate webhook</button><button id="late">Late payment mid-recovery</button><button id="fresh">+ New simulation</button></section>
-<div id="notice" role="status"></div>
+<section class="controls flex"><b>Simulate</b><select id="reason" aria-label="Failure reason">
+<option value="card_declined">Card declined</option>
+<option value="insufficient_funds">Insufficient funds</option>
+<option value="payment_timed_out">Timed out (money may be debited)</option>
+<option value="bank_technical_error">Bank technical error (money may be debited)</option>
+<option value="payment_cancelled">Customer cancelled</option>
+</select><button id="fail">Failed payment</button><button id="duplicate">Duplicate webhook</button><button id="late">Late payment mid-recovery</button><button id="fresh">+ New simulation</button></section>
+<p id="explain"></p><div id="notice" role="status"></div>
 <div class="flex title"><h2>Recovery session</h2><select id="cases" aria-label="Choose case"></select></div>
 <div class="panels">
 <section class="card"><div class="flex heading"><b>Live timeline</b><span class="right tag" id="status">Ready</span></div>

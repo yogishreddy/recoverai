@@ -1,6 +1,34 @@
-# RecoverAI
+# RecoverAI: an agent that recovers failed Razorpay payments without double-charging
 
-A single FastAPI service for a ₹1,499 Razorpay **Test Mode** checkout. The WhatsApp inbox is a browser view. No WhatsApp account, phone call, customer form or outbound messaging service is involved.
+**Live demo:** https://recoverai-7a88.onrender.com (Razorpay Test Mode; the free instance may take ~1 minute to wake)
+
+When a checkout fails, a merchant loses the sale unless someone follows up, and following up blindly is risky. If the bank timed out, the money may already be debited, and sending a "pay again" link can charge the customer twice. RecoverAI listens to Razorpay webhooks. For each failure an LLM agent (LangGraph) picks a recovery action: **retry with a link**, **suggest another method**, or **wait**. Hard policy guards and database locks then make sure that action is safe at the moment it is delivered.
+
+### Try it in 60 seconds (no card needed)
+
+1. Open the live demo, pick **Card declined**, click **Failed payment**. The agent decides, creates one payment link and "sends" a WhatsApp-style message.
+2. Click **Duplicate webhook**. Razorpay retries webhooks; the replay is ignored and nothing is sent twice.
+3. Click **Simulate link payment** in the inbox. The case is recovered and outreach stops.
+4. Start a new simulation, pick **Timed out (money may be debited)**, click **Failed payment**. The agent waits and sends **no** link. A deterministic policy override enforces this even if the model says otherwise.
+5. New simulation, click **Late payment mid-recovery**. The payment lands while the model is still thinking, so delivery is blocked and the customer gets zero messages.
+
+Or click **Start demo** to run a real Razorpay Test Mode checkout (choose *failure* on the test bank page). The signed webhook drives the same flow.
+
+### What makes it more than a prompt wrapper
+
+| Problem in real payment ops | How RecoverAI handles it |
+| --- | --- |
+| Webhooks arrive twice or out of order | Unique event and payment IDs in Postgres; out-of-order `payment.failed` after `paid` is ignored |
+| Customer pays while the agent is still deciding | Case is re-locked and paid status re-checked *after* inference, before delivery |
+| LLM suggests charging an uncertain debit | Schema-constrained output plus a policy override that forces `wait` for `payment_timed_out` and `bank_technical_error` |
+| LLM is down, slow or returns junk | One retry on 503, strict JSON schema and pydantic validation, then deterministic rule fallback labelled in the timeline |
+| Spamming customers | At most 2 attempts per order, one reusable payment link, link cancelled once the original order is paid |
+| Forged webhooks | HMAC-SHA256 over the raw body; only amount, currency and ID matches can settle a case |
+| Prompt or PII leakage | Model sees only an allowlisted failure code; messages containing numbers, URLs or OTP/PIN words are rejected |
+
+**Stack:** FastAPI · LangGraph · Gemini (any OpenAI-compatible provider) · Neon Postgres (`FOR UPDATE SKIP LOCKED` job queue) · Razorpay Orders, Payment Links and Webhooks · Render.
+
+The WhatsApp inbox is a browser view. No WhatsApp account, phone call or outbound messaging service is involved.
 
 ## Architecture
 
@@ -54,7 +82,7 @@ Open http://127.0.0.1:8077. Use a different port if already occupied. Only the p
 1. Choose **New simulation**, then **Failed payment**. With no model key, the timeline labels the fallback and the inbox displays a synthetic link.
 2. Choose **Duplicate webhook**. The last simulated event is replayed with the same ID. The attempt count stays unchanged.
 3. Choose **Late payment mid-recovery**. The second failure starts the graph. A simulated order.paid commits between decision and delivery. Check for a blocked delivery and cancellation of the previous link.
-4. Try the late-payment button first on a fresh simulation to see recovery with zero messages. Simulation controls cannot modify gateway cases. The synthetic link button simulates settlement of the original order.
+4. Try the late-payment button first on a fresh simulation to see recovery with zero messages. Use the failure reason picker to compare decisions. Simulation controls cannot modify gateway cases. The synthetic link button sends a `payment_link.paid` event for the case's link.
 
 ## Render and Razorpay
 

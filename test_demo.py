@@ -162,3 +162,21 @@ class Demo(unittest.TestCase):
             self.gateway.assert_not_called()
             post.side_effect=httpx.TimeoutException("timeout")
             self.assertIn("fallback",agent.decide({"cause":"unknown"})["source"])
+
+    def test_simulated_reasons_and_link_payment(self):
+        self.assertEqual(self.client.post("/api/sim/fail?reason=bogus").status_code, 400)
+        oid = self.client.post("/api/sim/fail?reason=payment_timed_out").json()["id"]
+        app.process_one()
+        case = self.case()
+        self.assertIn("payment_timed_out", str(case["timeline"]))
+        self.assertEqual([m["attach"] for m in case["messages"]], [False])
+        self.assertIsNone(case["link"])
+        oid = self.client.post("/api/sim/fail?reason=card_declined").json()["id"]
+        app.process_one()
+        self.assertTrue(self.case()["link"])
+        self.client.post("/api/sim/pay?oid=" + oid)
+        case = self.case()
+        self.assertTrue(case["paid"])
+        self.assertIn("payment_link.paid", str(case["timeline"]))
+        self.assertNotIn("Cancellation", str(case["timeline"]))
+        self.assertFalse(app.process_one())

@@ -27,7 +27,7 @@ function render(){
   chat.replaceChildren()
   if(!c) add(log,'div','Start a test checkout or simulate a failed payment to see agent decisions.','empty')
   for(const [stamp,line] of c?.timeline || []){
-    const entry = add(log,'div','','event')
+    const entry = add(log,'div','',/^(LLM|Rule fallback)/.test(line)?'event decision':'event')
     add(entry,'time',new Date(stamp).toLocaleTimeString())
     add(entry,'div',line)
   }
@@ -94,7 +94,8 @@ async function run(action){
   render()
   try{
     const oid=selected()?.simulated ? '?oid='+encodeURIComponent(current) : ''
-    const data=await request(action==='start'?'start':'sim/'+action+oid,'POST')
+    const reason=['fail','late'].includes(action)?(oid?'&':'?')+'reason='+$('reason').value:''
+    const data=await request(action==='start'?'start':'sim/'+action+oid+reason,'POST')
     current=data.id
     await refresh()
     if(action==='start') await openCheckout(data)
@@ -102,6 +103,15 @@ async function run(action){
   finally{busy=false;render()}
 }
 for(const k of ['start','fail','duplicate','late']) $(k).onclick=()=>run(k)
+const hints={
+  card_declined:'Expect the agent to suggest another method and attach one payment link.',
+  insufficient_funds:'Expect a different payment method suggestion with a link.',
+  payment_timed_out:'Money may already be debited, so policy forces wait: no link, no double charge.',
+  bank_technical_error:'Uncertain debit: the agent must wait, even if the model says otherwise.',
+  payment_cancelled:'The customer backed out. Expect a gentle nudge with a retry link.'}
+const explain=()=>{$('explain').textContent=hints[$('reason').value]}
+$('reason').onchange=explain
+explain()
 $('fresh').onclick=()=>{current='';render()}
 $('cases').onchange=e=>{current=e.target.value;render()}
 render()

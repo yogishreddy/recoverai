@@ -27,6 +27,8 @@ AMOUNT = 149900
 KEY = os.getenv("RAZORPAY_KEY_ID", "")
 SIM_ONLY = os.getenv("SIMULATION_ONLY", "").lower() == "true"
 wake = threading.Event()
+CAUSES = ("card_declined", "insufficient_funds", "payment_timed_out",
+          "bank_technical_error", "payment_cancelled")
 
 
 def validate():
@@ -122,8 +124,7 @@ def ingest(eid, kind, obj, simulation=False, midway=False):
             note(case, "Failure ignored · two attempts reached")
         else:
             cause = obj.get("error_reason")
-            if cause not in ("bank_technical_error", "payment_timed_out", "insufficient_funds",
-                             "payment_cancelled", "card_declined"):
+            if cause not in CAUSES:
                 cause = "checkout_failed"
             task = "midway" if midway else "decide"
             case["attempts"] += 1
@@ -175,9 +176,13 @@ def deliver(c, oid, state):
     return {}
 
 
-def simulated_paid(oid):
-    return ingest(secrets.token_hex(8), "order.paid",
-                  dict(id=oid, status="paid", currency="INR", amount_paid=AMOUNT), True)
+def simulated_paid(oid, link=None):
+    # With a link, mimic the customer paying it; otherwise the original order settles elsewhere.
+    paid = dict(status="paid", currency="INR", amount_paid=AMOUNT)
+    if link:
+        return ingest(secrets.token_hex(8), "payment_link.paid",
+                      dict(paid, id=link, reference_id=oid), True)
+    return ingest(secrets.token_hex(8), "order.paid", dict(paid, id=oid), True)
 
 
 def process_one():
@@ -317,10 +322,12 @@ def start(req: Request):
 
 
 @app.post("/api/sim/{action}")
-def simulate(req: Request, action: str, oid: str = ""):
+def simulate(req: Request, action: str, oid: str = "", reason: str = "card_declined"):
     owner = visitor(req)
     if action not in ("fail", "duplicate", "late", "pay"):
         raise HTTPException(404)
+    if reason not in CAUSES:
+        raise HTTPException(400, "Unknown failure reason")
     if oid:
         with db() as c:
             row = c.execute("SELECT data FROM cases WHERE owner=%s AND id=%s", (owner, oid)).fetchone()
@@ -335,11 +342,11 @@ def simulate(req: Request, action: str, oid: str = ""):
             raise HTTPException(409)
         ingest(*row[0]["last"], simulation=True)
     elif action == "pay":
-        simulated_paid(oid)
+        simulated_paid(oid, row[0]["link"])
     else:
         ingest(secrets.token_hex(8), "payment.failed", {
             "order_id": oid, "id": "pay_" + secrets.token_hex(8),
-            "error_reason": "card_declined"}, True, action == "late")
+            "error_reason": reason}, True, action == "late")
     return {"id": oid}
 
 

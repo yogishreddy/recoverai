@@ -34,6 +34,8 @@ select{font-size:13px;max-width:100%}
 .event{padding:0 0 21px 24px;position:relative;border-left:1px solid #dbd7f6;font-size:14px;line-height:1.5}
 .event:before{position:absolute;content:"";width:9px;height:9px;left:-7px;top:3px;background:#7857ed;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px #ebe6ff}
 .event:last-child{border-color:transparent;padding-bottom:0}
+.decision div{background:#f3f0ff;border-left:3px solid #7656fc;padding:6px 10px;border-radius:6px;font-weight:600}
+#explain{color:#5d6680;font-size:13px;margin:10px 4px 0}
 time{display:block;color:#788197;font-size:12px;margin-bottom:4px}
 .chat{display:flex;flex-direction:column;background:#edf6f2}
 .chat .tag,.paid{color:#127b5a;background:#ddf7ee}

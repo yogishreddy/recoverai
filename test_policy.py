@@ -62,3 +62,22 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(out["decision"].action, "wait")
         self.assertEqual(post.call_count, 2)
         sleep.assert_called_once_with(0.5)
+
+    def test_uncertain_debits_never_retain_retry_instructions(self):
+        for cause in ("bank_technical_error", "payment_timed_out"):
+            for action in ("wait", "retry_link", "another_method"):
+                response = _resp(200, {
+                    "action": action,
+                    "reason": "The payment definitely failed.",
+                    "message": "Please pay again immediately.",
+                })
+                with self.subTest(cause=cause, action=action), patch.dict(
+                    os.environ, LLM_PROVIDER="gemini", LLM_MODEL="fake", LLM_API_KEY="fake"
+                ), patch("agent.httpx.post", return_value=response) as post:
+                    result = agent.decide({"cause": cause})
+                    post.assert_called_once()
+                    decision = result["decision"]
+                    self.assertEqual(decision.action, "wait")
+                    self.assertIn("check your bank app", decision.message)
+                    self.assertIn("may still change", decision.reason)
+                    self.assertEqual(result["source"], "LLM (policy override: wait)")

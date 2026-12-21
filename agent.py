@@ -57,7 +57,9 @@ def decide(state):
             raise ValueError
         prompt = (
             f"Test checkout failed: {cause}. Return JSON with action (retry_link, "
-            "another_method or wait), a short reason, and message (brief English or "
+            "another_method or wait), reason (one plain sentence telling a payments ops "
+            "reviewer why this action fits this failure; do not just repeat the failure "
+            "code; under 120 characters), and message (brief, friendly English or "
             "Hinglish customer text). For payment_timed_out or bank_technical_error "
             "(uncertain debits), ALWAYS choose wait and never retry_link or "
             "another_method to avoid double debits. No URLs, numbers, credentials, "

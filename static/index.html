@@ -5,12 +5,12 @@
 <title>RecoverAI · Test Mode</title><link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header><div class="wrap flex"><b class="brand"><i>↗</i> RecoverAI</b><span class="tag">Test Mode</span><span class="right" id="connection">Connecting…</span></div></header>
+<header><div class="wrap flex"><b class="brand"><i>↗</i> RecoverAI</b><span class="tag">Razorpay Test Mode</span><span class="right" id="connection">Connecting…</span></div></header>
 <main class="wrap">
 <section class="hero">
- <div><small>RAZORPAY TEST CHECKOUT</small><h1>Payment recovery lab</h1>
- <p>Start a ₹1,499 test order and choose failure at checkout.<br>Use test details only. No real money or messages.</p>
- <button id="start" disabled>Start demo &nbsp; ↗</button><span id="hint"></span></div>
+ <div><small>AI AGENT · RAZORPAY WEBHOOKS</small><h1>Win back failed payments without double-charging anyone</h1>
+ <p>When a Razorpay payment fails, an AI agent decides what to do: <b>resend a payment link</b>, <b>suggest another method</b>, or <b>wait</b> because money may already be debited. Safety checks make sure it never messages a customer who has already paid.</p>
+ <p class="fine">Everything runs in Test Mode. No real money, no real WhatsApp messages.</p></div>
  <svg viewBox="0 0 410 180" aria-hidden="true">
  <g fill="none" stroke="#9281ff" stroke-width="2">
  <path d="M60 90H355M70 90C145 90 122 25 200 25S274 90 350 90M70 90C145 90 122 155 200 155S274 90 350 90"/>
@@ -22,21 +22,44 @@
  <circle cx="350" cy="90" r="28" fill="#205262" stroke="#72f5cf"/><path stroke="#72f5cf" stroke-width="4" fill="none" d="M338 90l8 8 16-17"/>
  </svg>
 </section>
-<section class="controls flex"><b>Simulate</b><select id="reason" aria-label="Failure reason">
-<option value="card_declined">Card declined</option>
-<option value="insufficient_funds">Insufficient funds</option>
-<option value="payment_timed_out">Timed out (money may be debited)</option>
-<option value="bank_technical_error">Bank technical error (money may be debited)</option>
-<option value="payment_cancelled">Customer cancelled</option>
-</select><button id="fail">Failed payment</button><button id="duplicate">Duplicate webhook</button><button id="late">Late payment mid-recovery</button><button id="fresh">+ New simulation</button></section>
-<p id="explain"></p><div id="notice" role="status"></div>
+
+<div class="flex title"><h2>Try a scenario <span class="sub">one click, no card needed</span></h2></div>
+<section class="scenarios">
+ <article><span class="num">1</span><h3>Card declined</h3><p>The agent picks a recovery path and sends one payment link. Then pay it from the WhatsApp panel.</p><button data-scenario="declined">Run scenario</button></article>
+ <article><span class="num">2</span><h3>Bank timed out</h3><p>Money may already be debited. The agent must <b>wait</b> and send no link, even if the model says otherwise.</p><button data-scenario="timeout">Run scenario</button></article>
+ <article><span class="num">3</span><h3>Paid while AI is thinking</h3><p>The payment lands during the model call. The agent's message is blocked, so the customer gets nothing.</p><button data-scenario="late">Run scenario</button></article>
+ <article><span class="num">4</span><h3>Webhook sent twice</h3><p>Razorpay retries webhooks. The replay is detected and nothing is processed or sent twice.</p><button data-scenario="duplicate">Run scenario</button></article>
+</section>
+<div id="notice" role="status"></div>
+
 <div class="flex title"><h2>Recovery session</h2><select id="cases" aria-label="Choose case"></select></div>
+<div id="outcome" hidden></div>
 <div class="panels">
-<section class="card"><div class="flex heading"><b>Live timeline</b><span class="right tag" id="status">Ready</span></div>
+<section class="card"><div class="flex heading"><b>What the agent did</b><span class="right tag" id="status">Ready</span></div>
 <div id="timeline"></div></section>
-<section class="card chat"><div class="flex heading"><b>WhatsApp inbox</b><span class="tag right">Simulated</span></div>
+<section class="card chat"><div class="flex heading"><b>Customer's WhatsApp</b><span class="tag right">Simulated</span></div>
 <div id="messages"></div><footer>Only visible in this browser session</footer></section>
 </div>
+
+<details class="more">
+ <summary>Advanced: custom simulation or a real Razorpay checkout</summary>
+ <div class="more-grid">
+  <section><h3>Custom simulation</h3>
+   <div class="controls flex"><select id="reason" aria-label="Failure reason">
+    <option value="card_declined">Card declined</option>
+    <option value="insufficient_funds">Insufficient funds</option>
+    <option value="payment_timed_out">Timed out (money may be debited)</option>
+    <option value="bank_technical_error">Bank technical error (money may be debited)</option>
+    <option value="payment_cancelled">Customer cancelled</option>
+   </select><button id="fail">Fail payment</button><button id="late">Pay mid-recovery</button><button id="duplicate">Replay last webhook</button><button id="fresh">+ New</button></div>
+   <p id="explain"></p>
+   <p class="muted">Run <b>Fail payment</b> twice on one case to see the two-attempt cap.</p></section>
+  <section><h3>Real Razorpay test checkout</h3>
+   <p class="muted">Creates a real ₹1,499 Test Mode order and opens Razorpay Checkout. Choose <b>Netbanking</b>, pick any bank, then click <b>Failure</b> on the test bank page. Razorpay's signed webhook then drives the same agent. Use test details only.</p>
+   <button id="start" class="primary" disabled>Open test checkout ↗</button> <span id="hint"></span></section>
+ </div>
+</details>
+<p class="foot">FastAPI · LangGraph · Gemini · Neon Postgres · Razorpay Orders, Payment Links &amp; Webhooks · <a href="https://github.com/yogishreddy/recoverai" target="_blank" rel="noopener">Source on GitHub</a></p>
 </main>
 <script src="/demo.js"></script>
 </body></html>

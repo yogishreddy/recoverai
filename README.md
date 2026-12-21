@@ -6,13 +6,14 @@ When a checkout fails, a merchant loses the sale unless someone follows up, and 
 
 ### Try it in 60 seconds (no card needed)
 
-1. Open the live demo, pick **Card declined**, click **Failed payment**. The agent decides, creates one payment link and "sends" a WhatsApp-style message.
-2. Click **Duplicate webhook**. Razorpay retries webhooks; the replay is ignored and nothing is sent twice.
-3. Click **Simulate link payment** in the inbox. The case is recovered and outreach stops.
-4. Start a new simulation, pick **Timed out (money may be debited)**, click **Failed payment**. The agent waits and sends **no** link. A deterministic policy override enforces this even if the model says otherwise.
-5. New simulation, click **Late payment mid-recovery**. The payment lands while the model is still thinking, so delivery is blocked and the customer gets zero messages.
+Open the live demo and click **Run scenario** on each card. The timeline explains every step in plain English, including the AI's reasoning, and a banner states the outcome.
 
-Or click **Start demo** to run a real Razorpay Test Mode checkout (choose *failure* on the test bank page). The signed webhook drives the same flow.
+1. **Card declined.** The agent picks a recovery action, creates one payment link and sends a WhatsApp-style message. Click **Pay ₹1,499 via this link** to finish the recovery.
+2. **Bank timed out.** Money may already be debited, so the agent waits and sends **no** link. A deterministic policy override enforces this even if the model disagrees.
+3. **Paid while AI is thinking.** The payment lands during the model call, so delivery is blocked and the customer gets zero messages.
+4. **Webhook sent twice.** Razorpay's retry is detected and ignored; still exactly one message.
+
+Under **Advanced** you can pick any failure reason, or run a real Razorpay Test Mode checkout (Netbanking → any bank → **Failure**). The signed webhook drives the same agent.
 
 ### What makes it more than a prompt wrapper
 
@@ -34,7 +35,7 @@ The WhatsApp inbox is a browser view. No WhatsApp account, phone call or outboun
 
 ```mermaid
 flowchart LR
-  B[HTML + JS] -->|Start demo| A[FastAPI]
+  B[HTML + JS] -->|Test checkout| A[FastAPI]
   A -->|Create order| R[Razorpay Test Mode]
   B -->|Checkout| R
   R -->|Signed raw webhook| A
@@ -79,9 +80,9 @@ Open http://127.0.0.1:8077. Use a different port if already occupied. Only the p
 
 ## Try the race without gateway credentials
 
-1. Choose **New simulation**, then **Failed payment**. With no model key, the timeline labels the fallback and the inbox displays a synthetic link.
-2. Choose **Duplicate webhook**. The last simulated event is replayed with the same ID. The attempt count stays unchanged.
-3. Choose **Late payment mid-recovery**. The second failure starts the graph. A simulated order.paid commits between decision and delivery. Check for a blocked delivery and cancellation of the previous link.
+1. Run the **Card declined** scenario. With no model key, the timeline labels the fallback and the inbox displays a synthetic link.
+2. Open **Advanced** and choose **Replay last webhook**. The last simulated event is replayed with the same ID. The attempt count stays unchanged.
+3. On the same case choose **Pay mid-recovery**. The second failure starts the graph. A simulated order.paid commits between decision and delivery. Check for a blocked delivery and cancellation of the previous link.
 4. Try the late-payment button first on a fresh simulation to see recovery with zero messages. Use the failure reason picker to compare decisions. Simulation controls cannot modify gateway cases. The synthetic link button sends a `payment_link.paid` event for the case's link.
 
 ## Render and Razorpay
@@ -89,7 +90,7 @@ Open http://127.0.0.1:8077. Use a different port if already occupied. Only the p
 1. Push these files to a Git repository you control. In Render create a [Blueprint](https://render.com/docs/infrastructure-as-code) from the repository using render.yaml. It specifies one free Python web service (expect a ~1 minute cold start to wake up after being idle). Provide the prompted environment variables, including your external Neon URL. Generate the webhook secret before deployment. Use only Test Mode keys. Keep SIMULATION_ONLY unset.
 2. Check https://YOUR-SERVICE.onrender.com/health. This checks HTTP liveness. It does not validate provider credentials. For local Checkout testing use a public HTTPS tunnel to the local server instead.
 3. In Razorpay Dashboard switch to **Test Mode** and configure a webhook at https://YOUR-SERVICE.onrender.com/webhooks/razorpay. Enter exactly the same webhook secret and enable **payment.failed**, **order.paid**, **payment_link.paid**. Configure automatic capture for test payments. See [webhook validation](https://razorpay.com/docs/webhooks/validate-test/) and [Payment Link events](https://razorpay.com/docs/webhooks/payment-links/).
-4. Open the service and click **Start demo**. Use only [Razorpay test instruments](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) and select failure on the test bank page. Closing Checkout alone may not produce a failure. Check webhook delivery in the dashboard if the timeline stalls.
+4. Open the service, expand **Advanced** and click **Open test checkout**. Use only [Razorpay test instruments](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) and select failure on the test bank page. Closing Checkout alone may not produce a failure. Check webhook delivery in the dashboard if the timeline stalls.
 5. When the agent offers a link, open it and complete a successful test payment. Use synthetic details only, including on Razorpay-hosted pages. Return to the original tab to see recovery. A wait decision sends a status message without creating a link.
 
 ## Guarantees and limits

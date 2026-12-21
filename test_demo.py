@@ -73,6 +73,49 @@ class Demo(unittest.TestCase):
         self.assertEqual(len(self.case()["messages"]),1)
         self.gateway.assert_called_once()
 
+    def test_parallel_replays_with_distinct_event_ids(self):
+        # A gateway may resend a payment failure under a new event ID.
+        start = threading.Barrier(8, timeout=10)
+
+        def replay(i):
+            start.wait()
+            return app.ingest(f"evt_{i % 4}", "payment.failed", self.fail)
+
+        with ThreadPoolExecutor(8) as pool:
+            outcomes = list(pool.map(replay, range(8)))
+            self.assertEqual(outcomes.count("accepted"), 1)
+            self.assertEqual(outcomes.count("duplicate"), 7)
+            self.assertEqual(sum(pool.map(lambda _: app.process_one(), range(8))), 1)
+        case = self.case()
+        self.assertEqual(case["attempts"], 1)
+        self.assertEqual(len(case["messages"]), 1)
+        self.gateway.assert_called_once()
+
+    def test_wait_decision_cannot_deliver_retry_text(self):
+        for cause in ("bank_technical_error", "payment_timed_out"):
+            failure = dict(self.fail, id="pay_" + cause, error_reason=cause)
+            self.assertEqual(self.post("payment.failed", failure, cause).status_code, 200)
+
+        response = httpx.Response(200, request=httpx.Request("POST", "https://example.test"),
+            json={"choices": [{"message": {"content": json.dumps({
+                "action": "wait", "reason": "Payment failed.",
+                "message": "Please pay again immediately.",
+            })}}]})
+        with patch.dict(os.environ, LLM_PROVIDER="gemini", LLM_MODEL="fake", LLM_API_KEY="fake"), \
+             patch("agent.httpx.post", return_value=response) as post:
+            self.assertTrue(app.process_one())
+            self.assertTrue(app.process_one())
+            self.assertFalse(app.process_one())
+            self.assertEqual(post.call_count, 2)
+
+        case = self.case()
+        self.assertEqual(len(case["messages"]), 2)
+        for message in case["messages"]:
+            self.assertFalse(message["attach"])
+            self.assertIn("check your bank app", message["text"])
+            self.assertNotIn("pay again", message["text"])
+        self.gateway.assert_not_called()
+
     def test_limits_and_cancel(self):
         with ThreadPoolExecutor(5) as pool:
             list(pool.map(lambda i: app.ingest(str(i),"payment.failed",dict(self.fail,id=str(i))),range(6)))

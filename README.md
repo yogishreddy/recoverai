@@ -1,4 +1,4 @@
-# RecoverAI: an agent that recovers failed Razorpay payments without double-charging
+# RecoverAI | Payment recovery with LangGraph and Razorpay
 
 **Live demo:** https://recoverai-7a88.onrender.com (Razorpay Test Mode; the free instance may take ~1 minute to wake)
 
@@ -30,6 +30,18 @@ Under **Advanced** you can pick any failure reason, or run a real Razorpay Test 
 **Stack:** FastAPI · LangGraph · Gemini (any OpenAI-compatible provider) · Neon Postgres (`FOR UPDATE SKIP LOCKED` job queue) · Razorpay Orders, Payment Links and Webhooks · Render.
 
 The WhatsApp inbox is a browser view. No WhatsApp account, phone call or outbound messaging service is involved.
+
+## Verify the recovery policy
+
+Use a fresh simulation for each row. Compare the timeline with the inbox so you can distinguish a proposed action from a delivered message.
+
+| Scenario | Expected result | Control to inspect |
+| --- | --- | --- |
+| Bank timeout | No retry link, even if the model recommends one | Mandatory wait for uncertain debits |
+| Duplicate webhook | One attempt and one message for the replayed card decline | Unique event and failed-payment IDs |
+| Payment during inference | Zero messages on a fresh case | Paid status checked again under a row lock |
+
+For a repeatable check, run each scenario ten times and count unexpected messages and extra attempts separately. Record the commit, model or fallback mode, and number of runs. These are acceptance criteria, not measured throughput or production recovery rates.
 
 ## Architecture
 

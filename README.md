@@ -58,7 +58,7 @@ Open http://127.0.0.1:8077. Use a different port if already occupied. Only the p
 
 ## Render and Razorpay
 
-1. Push these files to a Git repository you control. In Render create a [Blueprint](https://render.com/docs/infrastructure-as-code) from the repository using render.yaml. It specifies one free Python web service. Provide the prompted environment variables, including your external Neon URL. Generate the webhook secret before deployment. Use only Test Mode keys. Keep SIMULATION_ONLY unset.
+1. Push these files to a Git repository you control. In Render create a [Blueprint](https://render.com/docs/infrastructure-as-code) from the repository using render.yaml. It specifies one free Python web service (expect a ~1 minute cold start to wake up after being idle). Provide the prompted environment variables, including your external Neon URL. Generate the webhook secret before deployment. Use only Test Mode keys. Keep SIMULATION_ONLY unset.
 2. Check https://YOUR-SERVICE.onrender.com/health. This checks HTTP liveness. It does not validate provider credentials. For local Checkout testing use a public HTTPS tunnel to the local server instead.
 3. In Razorpay Dashboard switch to **Test Mode** and configure a webhook at https://YOUR-SERVICE.onrender.com/webhooks/razorpay. Enter exactly the same webhook secret and enable **payment.failed**, **order.paid**, **payment_link.paid**. Configure automatic capture for test payments. See [webhook validation](https://razorpay.com/docs/webhooks/validate-test/) and [Payment Link events](https://razorpay.com/docs/webhooks/payment-links/).
 4. Open the service and click **Start demo**. Use only [Razorpay test instruments](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) and select failure on the test bank page. Closing Checkout alone may not produce a failure. Check webhook delivery in the dashboard if the timeline stalls.
@@ -74,6 +74,11 @@ Open http://127.0.0.1:8077. Use a different port if already occupied. Only the p
 - The model sees an allowlisted failure reason only. Invalid results, missing configuration, rate limits and HTTP failures use explicit fallback rules. Generated copy is for demo review only. Razorpay handles checkout details. This app stores no raw webhook body, card data, phone number or customer email.
 - An HttpOnly SameSite visitor cookie scopes the latest 20 cases. Losing the cookie loses access. Shared browser profiles share access. The in-memory per-IP limiter allows 12 ordinary POSTs, 180 webhook requests and 150 GETs per minute per process. Keep a single instance and worker. The page polls every 2.5 seconds while visible. Database records persist until manually removed. Use a disposable Neon branch.
 - The simulation calls the same event processor directly, bypassing HTTP signature verification. It does not create Razorpay orders or links. The model may still incur provider charges if configured.
+
+## What broke & how I fixed it
+
+- **Upstream HTTP `503`s on free-tier Gemini:** During spaced benchmarking (`gemini-3.5-flash-lite`, 18 calls), 6 calls returned HTTP `503`. `agent.py` now retries once on HTTP `503` (`timeout=4.5` per attempt with a `0.5s` pause, keeping total wait under ~10s) before falling back to deterministic rules so recovery never stalls.
+- **Guardrails added to `agent.py`:** Responses use strict `json_schema` (`DECISION_SCHEMA`), and uncertain-debit causes (`UNCERTAIN_DEBIT_CAUSES`: `payment_timed_out`, `bank_technical_error`) include an explicit system instruction plus a deterministic override to `wait` logged as `LLM (policy override: wait)`.
 
 ## Tests
 

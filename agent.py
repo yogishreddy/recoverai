@@ -83,7 +83,7 @@ def decide(state):
         if re.search(r"\d|@|https?|www|\w\.\w|\b(otp|pin|cvv|password)\b", choice.message, re.I):
             raise ValueError
         source = "LLM"
-        if cause in UNCERTAIN_DEBIT_CAUSES and choice.action != "wait":
+        if cause in UNCERTAIN_DEBIT_CAUSES:
             choice = Decision(
                 action="wait",
                 reason="Bank status may still change (policy override).",

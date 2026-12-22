@@ -131,3 +131,8 @@ $env:TEST_DATABASE_URL = "postgresql://USER:PASSWORD@localhost:5432/testdb"
 ```
 
 The suite covers raw signatures, duplicate payment and event IDs, concurrent workers, paid during inference, out-of-order failure, link reuse, cancellation retry, visitor isolation, startup protection, rate limiting, structured decisions and fallback.
+
+### Offline decision benchmark
+
+Run `python benchmark_policy.py --repeats 30 > policy.json` after installing the requirements.
+The 14 scripted scenarios cover contradictory advice, invalid actions, transient and repeated HTTP 503 responses, and normal retries. Any mismatch in action, policy route, wait text or call counts returns a nonzero exit status. Median and p95 measure only local decision code including mock overhead. The scenario mix is artificial. These numbers do not estimate provider latency, model accuracy or sales recovered.
